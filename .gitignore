@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+vmc_hubbard16
+data/uhf_stripe_mf.npz
+data/logs/

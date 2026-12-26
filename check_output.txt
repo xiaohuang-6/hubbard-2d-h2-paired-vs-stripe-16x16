@@ -1,0 +1,10 @@
+IDENTITIES_OK=1
+THEOREMS_1_3_ARB90_OK=1
+CLUSTER_2X4_HIGHAM_CHOLESKY_OK=1
+HF_BCS_EXACT_16X16_OK=1
+VMC_FIXED_WEIGHTS_CONSISTENT=1
+SUMMARY_JSON {"H2_E_kin_lb": -2.494531, "H2_E_kin_ub": -0.7601, "H2_d_occ_lb": 0.0, "H2_d_occ_ub": 0.216804, "M_far": 159, "arb_dps": 90, "block": "H2", "claim_type": "partial_result", "cluster_2x4_E_lb_U8": -1.066045, "density_A_anom_n78": 0.565066, "density_P16_cs": "7/32", "density_P16_kkt": 0.214081, "fs_E_kin": -1.60969452, "fs_P16_indep": 0.00071352, "mix_H_min_nom_q0": 0.2849, "mix_Q16_ub_zero_int": 0.000153, "mix_h_min_3sig_q0": 0.000822, "mix_h_min_3sig_q1": 0.000334, "mix_h_min_nom_q0": 0.001113, "mix_wP_max_zero_int": 0.011236, "problem": "PC-004354", "sd_P16_max": 0.0017422487, "uhf_stripe_best_E": -0.587631, "vmc_4x4_E": -0.647851, "vmc_L1_Coex_E": -0.673512, "vmc_L1_Stripe_E": -0.674899, "vmc_L1_dBCS_E": -0.686873, "vmc_L2_Coex_E": -0.69087, "vmc_L2_Coex_Q16": 0.005126, "vmc_L2_Stripe_E": -0.679753, "vmc_L2_Stripe_Q16": 1e-06, "vmc_L2_dBCS_E": -0.698063, "vmc_L2_dBCS_Q16": 0.004658}
+SELF_TEST max_j_err=2.498e-16 max_r_err=2.043e-14 max_w_err=5.969e-13 max_id_err=1.349e-14 max_p_err=2.345e-13 max_pj_err=5.551e-16
+SELF_TEST_PASS
+VMC_4X4_FIXED_WEIGHT_REPLAY_OK=1 E=-0.653999(0.003499)
+VERIFY_ALL_PASS
