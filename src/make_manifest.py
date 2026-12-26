@@ -22,7 +22,7 @@ def main():
         if not os.path.isdir(base):
             continue
         for dp, dns, fns in os.walk(base):
-            dns[:] = sorted(d for d in dns if d != "__pycache__" and d != "models")
+            dns[:] = sorted(d for d in dns if d not in ("__pycache__", "models", "logs"))
             for fn in sorted(fns):
                 if fn.endswith(".pyc") or fn.endswith(".npz"):
                     continue
