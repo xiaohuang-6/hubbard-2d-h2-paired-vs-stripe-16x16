@@ -100,18 +100,20 @@
   },
   "theorem2": {
     "bcs_exact_factorization": "In grand-canonical BCS/BdG, C_p(x,y) = <Delta_x^dag Delta_y> - N_{x,y} = <Delta_x^dag><Delta_y> identically (zero finite-size decay in anomalous term).",
+    "bcs_pairing_cost_note": "Relative to the free Fermi sea (E/N = -0.078445), unprojected BCS-GC at Q_16 = 0.001300 (E/N = -0.077404) costs only +0.001041 t/site (purely kinetic); both share d = (7/16)^2 = 0.191406 (U*d = 1.53125 t/site). The 0.510 t/site gap to UHF-Stripe-8-16-bond (-0.587631) is the mean-field gap to the Hartree-Fock stripe, not a cost of pairing.",
     "H2_energy_target": -0.7601,
     "H2_Q16_target": 0.001,
+    "dk_elementary_note": "The (d, k) brackets d <= 0.106199 = (-0.7601 + 1.60969452)/8 and k in [-1.609695, -0.760100] follow solely from the free-fermion kinetic floor and d >= 0. The 2x4 cluster-only brackets (d in [0, 0.216804], k in [-2.494531, -0.760100]) are strictly weaker and do not constrain H2 beyond these elementary facts.",
     "cluster_lb_summary": {
       "best_E_lb_U8": -1.066045085369339,
-      "d_occ_bracket_H2": {
+      "d_occ_bracket_H2_weak_vs_elem": {
         "d_lb": 0.0,
         "d_lb_from_U": 12.0,
         "d_ub": 0.21680391736606142,
         "d_ub_from_U": 6.0,
         "d_ub_from_free_fermion": 0.10619931499999999
       },
-      "E_kin_bracket_H2": {
+      "E_kin_bracket_H2_weak_vs_elem": {
         "k_lb": -2.4945313389284913,
         "k_lb_from_U": 6.0,
         "k_lb_free_fermion": -1.60969452,
@@ -120,70 +122,55 @@
     }
   },
   "theorem3": {
+    "status": "corrected_conditional_zero_cross_terms",
+    "withdrawn_uncorrected_claims": [
+      "Original linear Q_16(psi) = w_S Q_S + w_P Q_P assumption omitted +w_S w_P N_16(G_S - G_P) and one-body cross terms G_cross.",
+      "Withdrawn numbers: Q_16 <= 0.000153 (nom), |h| >= 0.001113 (nom q=0), 0.2849t total, |h| >= 0.000822 (3sig q=0), |h| >= 0.000511 (nom q=sqrt(Q_S Q_P)), |h| >= 0.000334 (3sig q=sqrt(Q_S Q_P))."
+    ],
+    "published_states_caveat": "For Chen et al. (arXiv:2610.30321v3) NN-GPEPS and BCS backflow, orthogonality <S|P>, cross terms (h, G_SP, p_SP), and 1-RDMs (G_S, G_P) are NOT known.",
     "source": "arXiv:2610.30321v3 Table S4 and Fig. 3 (Chen et al., 7 Dec 2026)",
+    "B_star_exact_formula": "(3*sqrt(14) + 8)/5088",
+    "B_star_diff_arb": "[0.00377849295603809437043066945694765092477752740238525566802500715447329116920613543316242722 +/- 3.32e-93]",
+    "B_star_diff_ub": 0.0037784929560380942,
     "E_S_minus_E_target": -1.5e-05,
     "gap_EP_minus_ES_per_site": 0.001335,
     "gap_EP_minus_ES_se": 2.2825424421026653e-05,
     "gap_EP_minus_ES_total": 0.34176,
-    "nominal_q0": {
+    "nominal_zero_cross": {
       "E_S": -0.760115,
       "E_P": -0.75878,
       "Q_S": 0.00014,
       "Q_P": 0.0013,
-      "q_cross_frac": 0.0,
-      "wP_max_zero_int": 0.011235955056179775,
-      "Q_max_zero_int_ub": 0.00015303370786516854,
-      "wP_opt": 0.7413793103448276,
-      "h_min_per_site_lb": 0.0011130317255554864,
-      "H_min_total_lb": 0.2849361217422045
+      "assumption": "orthogonal, G_SP = 0, p_SP = 0, |N_16(G_S - G_P)| <= B_star",
+      "wP_max_zero_cross": 0.011235955056179775,
+      "Q_max_zero_cross_ub": 0.00019501166268543773,
+      "wP_opt": 0.20706137980833494,
+      "h_min_per_site_lb": 0.00032188321328380335,
+      "H_min_total_lb": 0.08240210260065366
     },
-    "nominal_q1_sqrtQSQP": {
-      "E_S": -0.760115,
-      "E_P": -0.75878,
-      "Q_S": 0.00014,
-      "Q_P": 0.0013,
-      "q_cross_frac": 1.0,
-      "wP_max_zero_int": 0.011235955056179775,
-      "Q_max_zero_int_ub": 0.00015303370786516854,
-      "wP_opt": 0.38365923869023355,
-      "h_min_per_site_lb": 0.0005105964186995891,
-      "H_min_total_lb": 0.1307126831870948
-    },
-    "wc_1sig_q0": {
+    "wc_1sig_zero_cross": {
       "E_S": -0.760126,
       "E_P": -0.7588,
       "Q_S": 0.00014,
       "Q_P": 0.0013,
-      "q_cross_frac": 0.0,
-      "wP_max_zero_int": 0.0196078431372549,
-      "Q_max_zero_int_ub": 0.0001627450980392157,
-      "wP_opt": 0.7413793103448276,
-      "h_min_per_site_lb": 0.0010928520577621836,
-      "H_min_total_lb": 0.279770126787119
+      "assumption": "orthogonal, G_SP = 0, p_SP = 0, |N_16(G_S - G_P)| <= B_star",
+      "wP_max_zero_cross": 0.0196078431372549,
+      "Q_max_zero_cross_ub": 0.00023538048742864463,
+      "wP_opt": 0.20706137980833494,
+      "h_min_per_site_lb": 0.00030602265180845777,
+      "H_min_total_lb": 0.07834179886296519
     },
-    "wc_3sig_consQ_q0": {
+    "wc_3sig_consQ_zero_cross": {
       "E_S": -0.760148,
       "E_P": -0.75884,
       "Q_S": 0.0002,
       "Q_P": 0.00145,
-      "q_cross_frac": 0.0,
-      "wP_max_zero_int": 0.03669724770642202,
-      "Q_max_zero_int_ub": 0.0002458715596330275,
-      "wP_opt": 0.64,
-      "h_min_per_site_lb": 0.000822,
-      "H_min_total_lb": 0.210432
-    },
-    "wc_3sig_consQ_q1": {
-      "E_S": -0.760148,
-      "E_P": -0.75884,
-      "Q_S": 0.0002,
-      "Q_P": 0.00145,
-      "q_cross_frac": 1.0,
-      "wP_max_zero_int": 0.03669724770642202,
-      "Q_max_zero_int_ub": 0.0002458715596330275,
-      "wP_opt": 0.26153573848430084,
-      "h_min_per_site_lb": 0.0003339381672678506,
-      "H_min_total_lb": 0.08548817082056975
+      "assumption": "orthogonal, G_SP = 0, p_SP = 0, |N_16(G_S - G_P)| <= B_star",
+      "wP_max_zero_cross": 0.03669724770642202,
+      "Q_max_zero_cross_ub": 0.00037944340051645483,
+      "wP_opt": 0.1846283333413133,
+      "h_min_per_site_lb": 0.0002486782044776143,
+      "H_min_total_lb": 0.06366162034626927
     }
   }
 }

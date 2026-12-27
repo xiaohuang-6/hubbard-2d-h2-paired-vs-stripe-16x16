@@ -71,8 +71,10 @@ def verify_all(data_dir=DATA, check_manifest=True, skip_cholesky=False):
     check_close(t1["fs_E_kin_per_site_float"], t1_ref["fs_E_kin_per_site_float"], 1e-12, "fs_E_kin_per_site_float")
     check_close(t1["general_P16_kkt_ub_float"], t1_ref["general_P16_kkt_ub_float"], 1e-12, "general_P16_kkt_ub_float")
     check_close(t1["H2_free_kinetic_d_occ_ub"], t1_ref["H2_free_kinetic_d_occ_ub"], 1e-10, "H2_free_kinetic_d_occ_ub")
-    for k in ("nominal_q0", "nominal_q1_sqrtQSQP", "wc_1sig_q0", "wc_3sig_consQ_q0", "wc_3sig_consQ_q1"):
-        check_close(t3[k]["wP_max_zero_int"], t3_ref[k]["wP_max_zero_int"], 1e-12, f"{k}.wP_max")
+    check_close(t3["B_star_diff_ub"], t3_ref["B_star_diff_ub"], 1e-12, "B_star_diff_ub")
+    for k in ("nominal_zero_cross", "wc_1sig_zero_cross", "wc_3sig_consQ_zero_cross"):
+        check_close(t3[k]["wP_max_zero_cross"], t3_ref[k]["wP_max_zero_cross"], 1e-12, f"{k}.wP_max")
+        check_close(t3[k]["Q_max_zero_cross_ub"], t3_ref[k]["Q_max_zero_cross_ub"], 1e-12, f"{k}.Q_max")
         check_close(t3[k]["h_min_per_site_lb"], t3_ref[k]["h_min_per_site_lb"], 1e-12, f"{k}.h_min")
         check_close(t3[k]["H_min_total_lb"], t3_ref[k]["H_min_total_lb"], 1e-9, f"{k}.H_min")
 
@@ -217,17 +219,17 @@ def verify_all(data_dir=DATA, check_manifest=True, skip_cholesky=False):
         "density_P16_kkt": round(t1["general_P16_kkt_ub_float"], 8),
         "density_A_anom_n78": round(t1["general_A_anom_unif_n_ub"], 6),
         "uhf_stripe_best_E": round(e_uhf_best_stripe, 6),
-        "mix_wP_max_zero_int": round(t3["nominal_q0"]["wP_max_zero_int"], 6),
-        "mix_Q16_ub_zero_int": round(t3["nominal_q0"]["Q_max_zero_int_ub"], 6),
-        "mix_h_min_nom_q0": round(t3["nominal_q0"]["h_min_per_site_lb"], 6),
-        "mix_H_min_nom_q0": round(t3["nominal_q0"]["H_min_total_lb"], 4),
-        "mix_h_min_3sig_q0": round(t3["wc_3sig_consQ_q0"]["h_min_per_site_lb"], 6),
-        "mix_h_min_3sig_q1": round(t3["wc_3sig_consQ_q1"]["h_min_per_site_lb"], 6),
+        "mix_B_star_diff_ub": round(t3["B_star_diff_ub"], 10),
+        "mix_cond_wP_max_nom": round(t3["nominal_zero_cross"]["wP_max_zero_cross"], 6),
+        "mix_cond_Q16_ub_nom": round(t3["nominal_zero_cross"]["Q_max_zero_cross_ub"], 6),
+        "mix_cond_h_min_nom": round(t3["nominal_zero_cross"]["h_min_per_site_lb"], 6),
+        "mix_cond_H_min_nom": round(t3["nominal_zero_cross"]["H_min_total_lb"], 4),
+        "mix_cond_Q16_ub_3sig": round(t3["wc_3sig_consQ_zero_cross"]["Q_max_zero_cross_ub"], 6),
+        "mix_cond_h_min_3sig": round(t3["wc_3sig_consQ_zero_cross"]["h_min_per_site_lb"], 6),
         "cluster_2x4_E_lb_U8": round(cl["best_E_lb_U8"], 6),
-        "H2_d_occ_lb": round(cl["d_occ_bracket_H2"]["d_lb"], 6),
-        "H2_d_occ_ub": round(cl["d_occ_bracket_H2"]["d_ub"], 6),
-        "H2_E_kin_lb": round(cl["E_kin_bracket_H2"]["k_lb"], 6),
-        "H2_E_kin_ub": round(cl["E_kin_bracket_H2"]["k_ub"], 6),
+        "elem_free_d_occ_ub": round(t1["H2_free_kinetic_d_occ_ub"], 6),
+        "cluster_2x4_d_occ_ub_weak": round(cl["d_occ_bracket_H2"]["d_ub"], 6),
+        "cluster_2x4_E_kin_lb_weak": round(cl["E_kin_bracket_H2"]["k_lb"], 6),
         "vmc_4x4_E": round(vmc_summary["s_4x4_dBCS.json"]["E_per_site"], 6),
         "vmc_L1_dBCS_E": round(vmc_summary["s_L1_dBCS.json"]["E_per_site"], 6),
         "vmc_L1_Stripe_E": round(vmc_summary["s_L1_Stripe.json"]["E_per_site"], 6),

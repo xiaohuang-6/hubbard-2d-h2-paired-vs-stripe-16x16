@@ -14,7 +14,11 @@ Exact finite-system identity & invariant checks for PC-4354 H2:
   5) Exact particle-hole unitary equivalence on 2x4 cluster:
      lambda_0(H_C(nup, ndn; U, w, vc, mu)) + U*(8-nup-ndn) - 16*mu
      == lambda_0(H_C(8-nup, 8-ndn; U, w, -vc, -mu))!
-  6) Exact 2-state mixing theorem numerical-range check on 5,000 random unit states!
+  6) Exact nonlinear superposition identity for Q_16 (including +w_S w_P N(G_S - G_P)
+     and cross terms G_cross, p_SP) on 2x2 Fock space, explicit 2x2 and 16x16
+     counterexamples violating the naive linear ceiling (including Q_S < Q_P with
+     h = G_SP = p_SP = 0), verification of B_* = (3*sqrt(14)+8)/5088, and 5,000-trial
+     Monte Carlo check of the corrected conditional Theorem 3 bound.
 """
 import json
 import math
@@ -262,19 +266,232 @@ def check_ph_symmetry_2x4():
 
 
 def check_mixing_theorem_monte_carlo():
-    """Verify Theorem 3 exact lower bound against 5,000 random orthogonal 2-state superpositions."""
+    """
+    Verify the corrected nonlinear Q_16 superposition identity, concrete
+    counterexamples to the naive linear Theorem 3 (including Q_S < Q_P with
+    h = G_SP = p_SP = 0), the universal bound B_* = (3*sqrt(14)+8)/5088, and
+    the corrected conditional Theorem 3 bound over 5,000 random trials.
+    """
+    # (a) Exact 4-site (2x2 periodic) Fock-space verification of the full nonlinear identity
+    ns = 4
+    dim = 1 << (2 * ns)
+
+    def mat_c(mode):
+        mat = np.zeros((dim, dim), dtype=np.float64)
+        for s in range(dim):
+            if (s >> mode) & 1:
+                par = (s & ((1 << mode) - 1)).bit_count() & 1
+                mat[s ^ (1 << mode), s] = -1.0 if par else 1.0
+        return mat
+
+    cup = [mat_c(i) for i in range(ns)]
+    cdn = [mat_c(ns + i) for i in range(ns)]
+    cupd = [m.T for m in cup]
+    cdnd = [m.T for m in cdn]
+    nbr2 = [[1, 1, 2, 2], [0, 0, 3, 3], [3, 3, 0, 0], [2, 2, 1, 1]]
+    eta = [1.0, 1.0, -1.0, -1.0]
+    inv = 1.0 / (4.0 * math.sqrt(2.0))
+    Delta = [
+        sum(eta[d] * inv * (cup[x] @ cdn[nbr2[x][d]] - cdn[x] @ cup[nbr2[x][d]]) for d in range(4))
+        for x in range(ns)
+    ]
+
+    def B_xy(Au, Ad, Bu, Bd, x, y):
+        val = 0.0
+        for e in range(4):
+            xe = nbr2[x][e]
+            for ep in range(4):
+                ye = nbr2[y][ep]
+                val += eta[e] * eta[ep] * (
+                    Au[x, y] * Bd[xe, ye] + Ad[x, y] * Bu[xe, ye]
+                    + Au[x, ye] * Bd[xe, y] + Ad[x, ye] * Bu[xe, y]
+                )
+        return val / 32.0
+
+    def N_avg(Au, Ad, Bu, Bd):
+        return sum(
+            0.5 * (B_xy(Au, Ad, Bu, Bd, x, y) + B_xy(Bu, Bd, Au, Ad, x, y))
+            for x in range(ns) for y in range(ns)
+        ) / (ns * ns)
+
+    def rdm_pair(bra, ket):
+        Gu = np.array([[np.vdot(bra, cupd[i] @ cup[j] @ ket) for j in range(ns)] for i in range(ns)])
+        Gd = np.array([[np.vdot(bra, cdnd[i] @ cdn[j] @ ket) for j in range(ns)] for i in range(ns)])
+        return Gu, Gd
+
+    def Q_of(st):
+        Gu, Gd = rdm_pair(st, st)
+        P = sum(np.vdot(st, Delta[x].T @ Delta[y] @ st) for x in range(ns) for y in range(ns)) / (ns * ns)
+        return float((P - N_avg(Gu, Gd, Gu, Gd)).real), (Gu, Gd)
+
+    # Antipodal 2x2 Slater pair: |S> uses (|0>+|3>)/sqrt(2), (|1>+|2>)/sqrt(2); |P> uses orthogonal antisymmetric pair
+    Qp = np.array([
+        [1 / math.sqrt(2), 0, 1 / math.sqrt(2), 0],
+        [0, 1 / math.sqrt(2), 0, 1 / math.sqrt(2)],
+        [0, -1 / math.sqrt(2), 0, 1 / math.sqrt(2)],
+        [-1 / math.sqrt(2), 0, 1 / math.sqrt(2), 0],
+    ]).T
+
+    def make_sd(cu, cd):
+        v = np.zeros(dim, dtype=np.float64)
+        v[0] = 1.0
+        for a in cu:
+            v = sum(Qp[i, a] * cupd[i] for i in range(ns)) @ v
+        for b in cd:
+            v = sum(Qp[i, b] * cdnd[i] for i in range(ns)) @ v
+        return v / np.linalg.norm(v)
+
+    pS_ap = make_sd([0, 1], [0, 1])
+    pP_ap = make_sd([2, 3], [2, 3])
+    T2 = np.zeros((ns, ns))
+    for x in range(ns):
+        for d in range(4):
+            T2[x, nbr2[x][d]] -= 1.0
+    H2 = sum(T2[i, j] * (cupd[i] @ cup[j] + cdnd[i] @ cdn[j]) for i in range(ns) for j in range(ns) if T2[i, j] != 0)
+    H2 += 8.0 * sum(cupd[i] @ cup[i] @ cdnd[i] @ cdn[i] for i in range(ns))
+    GSP_ap_u, GSP_ap_d = rdm_pair(pS_ap, pP_ap)
+    pSP_ap = sum(pS_ap @ (Delta[x].T @ Delta[y] @ pP_ap) for x in range(ns) for y in range(ns)) / (ns * ns)
+    hSP_ap = float(pS_ap @ (H2 @ pP_ap)) / ns
+    assert abs(np.vdot(pS_ap, pP_ap)) < 1e-14
+    assert np.linalg.norm(GSP_ap_u) < 1e-14 and np.linalg.norm(GSP_ap_d) < 1e-14
+    assert abs(pSP_ap) < 1e-14 and abs(hSP_ap) < 1e-14
+
+    rng = np.random.default_rng(7)
+    sec22 = [s for s in range(dim) if (s & 15).bit_count() == 2 and (s >> 4).bit_count() == 2]
+    v1 = np.zeros(dim); v1[sec22] = rng.standard_normal(len(sec22)); v1 /= np.linalg.norm(v1)
+    v2 = np.zeros(dim); v2[sec22] = rng.standard_normal(len(sec22))
+    v2 -= (v1 @ v2) * v1; v2 /= np.linalg.norm(v2)
+
+    max_id_err = 0.0
+    ap_diff_val = None
+    for idx_case, (sv, pv) in enumerate([(pS_ap, pP_ap), (v1, v2)]):
+        th = 0.43 if idx_case == 1 else math.asin(math.sqrt(0.1))
+        phi = 0.7 if idx_case == 1 else 0.0
+        al = math.cos(th)
+        be = math.sin(th) * np.exp(1j * phi)
+        wS, wP = abs(al) ** 2, abs(be) ** 2
+        psi = al * sv + be * pv
+        Q_psi, _ = Q_of(psi)
+        Q_S, (GSu, GSd) = Q_of(sv)
+        Q_P, (GPu, GPd) = Q_of(pv)
+        GSPu, GSPd = rdm_pair(sv, pv)
+        pSP = sum(np.vdot(sv, Delta[x].T @ Delta[y] @ pv) for x in range(ns) for y in range(ns)) / (ns * ns)
+        Gdu, Gdd = wS * GSu + wP * GPu, wS * GSd + wP * GPd
+        Gcu = np.conj(al) * be * GSPu + np.conj(be) * al * GSPu.conj().T
+        Gcd = np.conj(al) * be * GSPd + np.conj(be) * al * GSPd.conj().T
+        ndiff = float(N_avg(GSu - GPu, GSd - GPd, GSu - GPu, GSd - GPd).real)
+        rhs = float((
+            wS * Q_S + wP * Q_P
+            + wS * wP * ndiff
+            + 2.0 * (np.conj(al) * be * pSP).real
+            - 2.0 * N_avg(Gdu, Gdd, Gcu, Gcd)
+            - N_avg(Gcu, Gcd, Gcu, Gcd)
+        ).real)
+        max_id_err = max(max_id_err, abs(Q_psi - rhs))
+        if idx_case == 0:
+            ap_diff_val = ndiff
+            assert abs(Q_S) < 1e-13 and abs(Q_P) < 1e-13 and abs(ndiff - 0.25) < 1e-13
+            assert Q_psi > 0.02  # strictly breaks linear ceiling 0!
+    assert max_id_err < 1e-13, f"Nonlinear Q identity error: {max_id_err}"
+
+    # (b) Exact 16x16 verification of B_* and antipodal 112-pair counterexample (including Q_S = 0 < Q_P)
+    L = 16
+    N = L * L
+    far_vecs = [(dx, dy) for dx in range(L) for dy in range(L) if min(dx, L - dx) ** 2 + min(dy, L - dy) ** 2 >= 32]
+    M = len(far_vecs)
+    assert M == 159
+    # Build first-order D matrix (eigenvalues 2(cos kx - cos ky))
+    nbr16, eta16 = build_neighbors(L, L)
+    D1 = np.zeros((N, N), dtype=np.float64)
+    for d in range(4):
+        D1[np.arange(N), nbr16[:, d]] += eta16[d]
+    tr_D2 = float(np.trace(D1 @ D1))
+    D1_2 = D1 @ D1
+    tr_D4 = float(np.trace(D1_2 @ D1_2))
+    assert abs(tr_D2 - 1024.0) < 1e-9 and abs(tr_D4 - 9216.0) < 1e-8
+    B_star = (3.0 * math.sqrt(14.0) + 8.0) / 5088.0
+    B_check = (2.0 * math.sqrt(224.0) * math.sqrt(tr_D4) + 2.0 * tr_D2) / (32.0 * N * M)
+    assert abs(B_star - B_check) < 1e-15
+
+    # Fast vectorized far-pair mask index arrays for 16x16
+    src_idx = np.repeat(np.arange(N), M)
+    dx_arr = np.array([d[0] for d in far_vecs], dtype=np.int64)
+    dy_arr = np.array([d[1] for d in far_vecs], dtype=np.int64)
+    xs = np.arange(N) // L
+    ys = np.arange(N) % L
+    dst_idx = (((xs[:, None] + dx_arr[None, :]) % L) * L + ((ys[:, None] + dy_arr[None, :]) % L)).ravel()
+
+    def N16_fast(Au, Ad):
+        DAd = D1 @ Ad
+        DAu = D1 @ Au
+        Nmat = (Au * (DAd @ D1) + Ad * (DAu @ D1) + (Au @ D1) * DAd + (Ad @ D1) * DAu) / 32.0
+        return float(np.mean(Nmat[src_idx, dst_idx].real))
+
+    # Build 16x16 antipodal 112-pair SD counterexample (Q_S = 0 < Q_P via 2-orbital pairing on minus pairs)
+    pairs = [(x * L + y, ((x + 8) % L) * L + ((y + 8) % L)) for x in range(L) for y in range(L) if x * L + y < ((x + 8) % L) * L + ((y + 8) % L)]
+    assert len(pairs) == 128
+
+    def v_pm(p, sgn):
+        v = np.zeros(N, dtype=np.float64)
+        v[p[0]] = 1.0 / math.sqrt(2.0)
+        v[p[1]] = sgn / math.sqrt(2.0)
+        return v
+
+    GS = sum(np.outer(v_pm(p, +1.0), v_pm(p, +1.0)) for p in pairs[:112])
+    p1 = [p for p in pairs if 16 in p][0]
+    idx1 = pairs.index(p1)
+    assert idx1 < 112
+    GP = sum(np.outer(v_pm(pairs[k], -1.0), v_pm(pairs[k], -1.0)) for k in range(112) if k not in (0, idx1))
+    u0 = v_pm(pairs[0], -1.0)
+    u1 = v_pm(pairs[idx1], -1.0)
+    w0 = (u0 + u1) / math.sqrt(2.0)
+    w1 = (u0 - u1) / math.sqrt(2.0)
+    GP += 0.5 * (np.outer(w0, w0) + np.outer(w1, w1))
+    n16_ce = N16_fast(GS - GP, GS - GP)
+    # Q_P for |P> = (|w0,w0> - |w1,w1>)/sqrt(2) x |110 spectator minus-pairs>
+    d0 = (w0 * (D1 @ w0)) / (2.0 * math.sqrt(2.0))
+    d1 = (w1 * (D1 @ w1)) / (2.0 * math.sqrt(2.0))
+    Aw = np.outer(w0, w0) - np.outer(w1, w1)
+    far_cross = float(np.mean(0.5 * (d0[src_idx] * d1[dst_idx] + d1[src_idx] * d0[dst_idx])))
+    Q_P_ce = 0.25 * N16_fast(Aw, Aw) - far_cross
+    assert Q_P_ce > 0.0 and n16_ce > 0.0025 and n16_ce <= B_star
+
+    # Check B_* against 10 random non-TI complex Hermitian (G_S, G_P) pairs on 16x16
+    max_rand_diff = 0.0
+    for _ in range(10):
+        Qu, _ = np.linalg.qr(rng.standard_normal((N, 112)) + 1j * rng.standard_normal((N, 112)))
+        Pu, _ = np.linalg.qr(rng.standard_normal((N, 112)) + 1j * rng.standard_normal((N, 112)))
+        Qd, _ = np.linalg.qr(rng.standard_normal((N, 112)) + 1j * rng.standard_normal((N, 112)))
+        Pd, _ = np.linalg.qr(rng.standard_normal((N, 112)) + 1j * rng.standard_normal((N, 112)))
+        val = abs(N16_fast(Qu @ Qu.conj().T - Pu @ Pu.conj().T, Qd @ Qd.conj().T - Pd @ Pd.conj().T))
+        assert val <= B_star + 1e-12
+        max_rand_diff = max(max_rand_diff, val)
+
+    # (c) 5,000 random trials of the corrected conditional Theorem 3 bound (G_SP = 0, p_SP = 0, |N_diff| <= B_star)
     E_S, E_P, Q_S, Q_P = -0.760115, -0.75878, 0.00014, 0.0013
     E_star, Q_star = -0.7601, 0.001
-    h_min_q0 = 0.0011127 # computed by exact_theorems.py
-    rng = np.random.default_rng(7)
+    h_min_cond = 0.00032188  # certified lower bound from exact_theorems.py is 0.0003218832
     for _ in range(5000):
-        th = rng.uniform(0, math.pi / 2)
-        phi = rng.uniform(0, 2 * math.pi)
-        h = rng.uniform(0, h_min_q0 * 0.999)
-        E = math.cos(th)**2 * E_S + math.sin(th)**2 * E_P + math.sin(2 * th) * math.cos(phi) * h
-        Q = math.cos(th)**2 * Q_S + math.sin(th)**2 * Q_P
-        assert not (E <= E_star and Q >= Q_star), f"Mixing bound violated! E={E}, Q={Q}"
-    return {"trials": 5000, "all_below_h_min_blocked": True}
+        th = rng.uniform(0.0, math.pi / 2.0)
+        phi = rng.uniform(0.0, 2.0 * math.pi)
+        h = rng.uniform(0.0, h_min_cond * 0.999)
+        nd = rng.uniform(-B_star, B_star)
+        wS = math.cos(th) ** 2
+        wP = math.sin(th) ** 2
+        E = wS * E_S + wP * E_P + math.sin(2.0 * th) * math.cos(phi) * h
+        Q = wS * Q_S + wP * Q_P + wS * wP * nd
+        assert not (E <= E_star and Q >= Q_star), f"Corrected mixing bound violated! E={E}, Q={Q}, nd={nd}"
+    return {
+        "fock_2x2_nonlinear_id_max_err": max_id_err,
+        "fock_2x2_antipodal_N_diff": ap_diff_val,
+        "ce_16x16_Q_S": 0.0,
+        "ce_16x16_Q_P": Q_P_ce,
+        "ce_16x16_N16_diff": n16_ce,
+        "B_star_ub": B_star,
+        "max_rand_10_pairs_N16_diff": max_rand_diff,
+        "trials": 5000,
+        "all_below_cond_h_min_blocked": True,
+    }
 
 
 def main():

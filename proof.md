@@ -42,37 +42,58 @@ Notice that the sign in the two cross terms is $+1$ and there are no Kronecker-d
 
 ---
 
-## Theorem 2 — Exact Grand-Canonical BCS Factorization and Non-Eigenstate Energy Bounds
+## Theorem 2 — Exact Grand-Canonical BCS Factorization and Elementary vs. Cluster-Only $(d, k)$ Bounds
 
 For any grand-canonical BCS or BdG state $|\Psi_{\mathrm{BdG}}\rangle$, Wick's theorem gives the exact identity
 $$C_p(x, y) = \langle \Delta_x^\dagger \Delta_y \rangle - \mathcal{N}_{x,y} = \langle \Delta_x^\dagger \rangle \langle \Delta_y \rangle$$
-(verified to $< 10^{-13}$ on exact $2\times 2$ Fock space in `src/verify_identities.py`). In particular, for translation-invariant unprojected $d$-wave BCS, $C_p(r) = |\langle \Delta_0\rangle|^2$ is strictly constant for all $r$, whereas double occupancy stays near $n^2/4 = (7/16)^2 = 0.19140625$, incurring a huge $U = 8$ energy penalty ($E/N \approx 0$ at $U=8$).
+(verified to $< 10^{-13}$ on exact $2\times 2$ Fock space in `src/verify_identities.py`). In particular, for translation-invariant unprojected $d$-wave BCS, $C_p(r) = |\langle \Delta_0\rangle|^2$ is strictly constant for all $r$, whereas double occupancy stays fixed at the uncorrelated value $d = n^2/4 = (7/16)^2 = 0.19140625$ ($U d = 1.53125\,t/\text{site}$). Crucially, **in our own exact data (`data/exact_hf_bcs_16x16.json`), unprojected `BCS-GC` matching $Q_{16} = 0.001300$ ($E/N = -0.077404$) costs only $+0.001041\,t/\text{site}$ (purely kinetic) relative to the free Fermi sea ($E/N = -0.078445$, which shares the exact same $U d = 1.53125\,t/\text{site}$).** The $+0.510\,t/\text{site}$ difference relative to the bond-centered filled stripe (`UHF-Stripe-8-16-bond`, $E/N = -0.587631$, $d = 0.05035$) is the **mean-field gap to the Hartree–Fock stripe** (already $+0.509\,t/\text{site}$ for the unpaired free Fermi sea), **not** a cost of pairing.
 
-For arbitrary **non-eigenstate** fixed-$N$ trial states $|\psi\rangle$ on $16\times 16$ satisfying $E(\psi) \le E_* = -0.7601$, we combine the exact variational bound $E(\psi) = k(\psi) + U d(\psi) \le E_*$ with our certified Anderson lower bounds $e_{\mathrm{LB}}(U)$ from Theorem 4:
-- For any $U_{\mathrm{lo}} < 8$: $k(\psi) + U_{\mathrm{lo}} d(\psi) \ge e_{\mathrm{LB}}(U_{\mathrm{lo}})$, which together with $k(\psi) + 8 d(\psi) \le E_*$ implies
+For arbitrary **non-eigenstate** fixed-$N$ trial states $|\psi\rangle$ on $16\times 16$ satisfying $E(\psi) = k(\psi) + 8 d(\psi) \le E_* = -0.7601$, elementary facts alone ($d(\psi) \ge 0$ and $k(\psi) \ge e_0(U=0, 16\times 16, 112, 112) = -1.60969452$) already give
+$$d(\psi) \le \frac{-0.7601 + 1.60969452}{8} = 0.106199315\ldots \approx 0.106199, \qquad k(\psi) \in [-1.609695,\, -0.760100].$$
+Combining $E(\psi) \le E_*$ with our certified $2\times 4$ Anderson lower bounds $e_{\mathrm{LB}}(U)$ from Theorem 4 gives:
+- For any $U_{\mathrm{lo}} < 8$: $k(\psi) + U_{\mathrm{lo}} d(\psi) \ge e_{\mathrm{LB}}(U_{\mathrm{lo}})$ implies
   $$d(\psi) \le \frac{E_* - e_{\mathrm{LB}}(U_{\mathrm{lo}})}{8 - U_{\mathrm{lo}}}, \qquad k(\psi) \ge \frac{8\, e_{\mathrm{LB}}(U_{\mathrm{lo}}) - U_{\mathrm{lo}}\, E_*}{8 - U_{\mathrm{lo}}}.$$
 - For any $U_{\mathrm{hi}} > 8$: $k(\psi) + U_{\mathrm{hi}} d(\psi) \ge e_{\mathrm{LB}}(U_{\mathrm{hi}})$ implies
   $$d(\psi) \ge \frac{e_{\mathrm{LB}}(U_{\mathrm{hi}}) - E_*}{U_{\mathrm{hi}} - 8}, \qquad k(\psi) \le E_* - 8 d_{\mathrm{lb}}.$$
-These hold unconditionally for **every** normalized 224-electron state with $E(\psi) \le -0.7601$, requiring no eigenstate assumption.
+**These Theorem 4 / $2\times 4$ cluster brackets do NOT constrain `H2` beyond elementary facts:** as detailed in Theorem 4, every cluster-only bound ($d \in [0, 0.216804]$, $k \in [-2.494531, -0.760100]$) is strictly weaker than the free-fermion kinetic floor plus $d \ge 0$.
 
 ---
 
-## Theorem 3 — Exact Two-State Mixing Barrier & Minimum Tunneling Theorem for H2
+## Theorem 3 (Revised) — Nonlinearity of $Q_{16}$ in Superpositions, Universal Difference-Background Bound, and Conditional Zero-Cross-Term Barrier
 
-Let $|\psi_S\rangle$ and $|\psi_P\rangle$ be normalized orthogonal states with energies per site $E_S < E_* < E_P$, pair orders $Q_S < Q_* < Q_P$, off-diagonal energy per site $h = \langle \psi_S | H | \psi_P \rangle / N$, and off-diagonal pair coupling $q = \langle \psi_S | \widehat{Q}_{16} | \psi_P \rangle$. Parameterize any unit superposition by $w_P = \sin^2\theta \in [0, 1]$, $w_S = \cos^2\theta = 1 - w_P$, so $2\sqrt{w_S w_P} = \sin 2\theta$.
+> **Revision-1 correction (withdrawing uncorrected Theorem 3 numbers):** The initial version of Theorem 3 treated $Q_{16}(\psi)$ as linear in the superposition weights when Hamiltonian and pair-order cross terms vanish. **That was wrong:** the subtracted normal-state background $\mathcal{N}_{16}(G)$ is **quadratic** in the one-body density matrix $G$, so $Q_{16}$ acquires an extra $+w_S w_P \mathcal{N}_{16}(G_S - G_P)$ term even when $\langle\psi_S|\psi_P\rangle = 0$, $h = 0$, $G_{SP} = 0$, and $p_{SP} = 0$, as well as one-body cross terms whenever $G_{SP} \neq 0$. We **withdraw** all uncorrected numbers from the original Theorem 3: $Q_{16} \le 0.000153$, $|h| \ge 0.001113\,t/\text{site}$ ($0.2849\,t$ total, nominal $q=0$), $|h| \ge 0.000822\,t/\text{site}$ ($3\sigma$, $q=0$), $|h| \ge 0.000511\,t/\text{site}$ (nominal $q = \sqrt{Q_S Q_P}$), and $|h| \ge 0.000334\,t/\text{site}$ ($3\sigma$, $q = \sqrt{Q_S Q_P}$). Below we prove the **exact** identity, bound $|\mathcal{N}_{16}(G_S - G_P)|$ unconditionally, verify explicit counterexamples breaking the naive linear ceiling (including $Q_S < Q_P$), and state the corrected **conditional** bounds.
 
-1. **Zero-interference ceiling ($h = q = 0$).** Requiring $E = E_S + w_P(E_P - E_S) \le E_*$ forces
-   $$w_P \le \frac{E_* - E_S}{E_P - E_S}, \qquad Q_{16} \le Q_S + \frac{E_* - E_S}{E_P - E_S}(Q_P - Q_S).$$
-2. **Exact minimum tunneling when $q = 0$.** Reaching $Q_{16} \ge Q_*$ requires $w_P \ge w_{P,\min} = \frac{Q_* - Q_S}{Q_P - Q_S}$. Writing $a = E_S - E_* < 0$, $b = E_P - E_S > 0$, the required tunneling amplitude is $f(w) = (a + bw)/(2\sqrt{w(1-w)})$. Its log-derivative has numerator $bw + a(2w - 1)$, which is linear in $w$, positive at $w_0 = -a/b$ (value $-2a(1 - w_0) > 0$), and positive at $w = 1$ (value $b + a = E_P - E_* > 0$). Hence $f(w)$ is strictly increasing on $[w_0, 1]$, and its exact global minimum on $[w_{P,\min}, 1]$ is attained at $w = w_{P,\min}$:
-   $$|h| \ge \frac{E_S + w_{P,\min}(E_P - E_S) - E_*}{2\sqrt{w_{P,\min}(1 - w_{P,\min})}}.$$
-3. **General coupling $q \neq 0$.** Partitioning $\theta \in (0, \pi/2)$ into 2,000 exact Arb subintervals and taking monotone bounds $E_{\mathrm{lo}} = E_S + (E_P - E_S)\sin^2\theta_0$ and $Q_{\mathrm{hi}} = Q_S + (Q_P - Q_S)\sin^2\theta_1 + \overline{\sin 2\theta}\, q$ yields a certified lower bound on $|h_{\min}|$ for any $q$ (we certify $q = \sqrt{Q_S Q_P}$ as a conservative scale).
+Let $|\psi_S\rangle$ and $|\psi_P\rangle$ be normalized **orthogonal** 224-electron states ($\langle\psi_S|\psi_P\rangle = 0$) and let $|\psi\rangle = \alpha|\psi_S\rangle + \beta|\psi_P\rangle$ with $w_S = |\alpha|^2$, $w_P = |\beta|^2$, $w_S + w_P = 1$. Define the symmetrized bilinear form associated with $\mathcal{N}_{x,y}(G)$ and its far-distance average over $\mathcal{F} = \{(x,y) \in \Lambda^2 : d(x,y)^2 \ge 32\}$ ($|\mathcal{F}| = N\mathcal{M} = 256 \times 159$):
+$$\mathcal{B}_{x,y}(A, B) = \frac{1}{32}\sum_{e,e'}\eta_e\eta_{e'}\bigl(A^\uparrow_{x,y} B^\downarrow_{x+e,y+e'} + A^\downarrow_{x,y} B^\uparrow_{x+e,y+e'} + A^\uparrow_{x,y+e'} B^\downarrow_{x+e,y} + A^\downarrow_{x,y+e'} B^\uparrow_{x+e,y}\bigr),$$
+$$\overline{\mathcal{N}}(A, B) = \frac{1}{2 N \mathcal{M}}\sum_{(x,y)\in\mathcal{F}}\bigl(\mathcal{B}_{x,y}(A, B) + \mathcal{B}_{x,y}(B, A)\bigr), \qquad \mathcal{N}_{16}(G) = \overline{\mathcal{N}}(G, G).$$
+Write $G(\psi) = G_{\mathrm{diag}} + G_{\mathrm{cross}}$, where $G_{\mathrm{diag}} = w_S G_S + w_P G_P$, $G_{\mathrm{cross}} = \alpha^*\beta G_{SP} + \beta^*\alpha G_{SP}^\dagger$, and $(G_{SP}^\sigma)_{ij} = \langle\psi_S|c_{i\sigma}^\dagger c_{j\sigma}|\psi_P\rangle$. Using $w_S^2 = w_S - w_S w_P$ and $w_P^2 = w_P - w_S w_P$, we have $\mathcal{N}_{16}(G_{\mathrm{diag}}) = w_S \mathcal{N}_{16}(G_S) + w_P \mathcal{N}_{16}(G_P) - w_S w_P \mathcal{N}_{16}(G_S - G_P)$. Subtracting $\mathcal{N}_{16}(G(\psi))$ from the far-distance pair correlation $P_{\mathrm{far}}(\psi) = w_S P_{\mathrm{far},S} + w_P P_{\mathrm{far},P} + 2\operatorname{Re}(\alpha^*\beta\, p_{SP})$ yields the **exact identity**:
+$$Q_{16}(\psi) = w_S Q_S + w_P Q_P + w_S w_P\,\mathcal{N}_{16}(G_S - G_P) + 2\operatorname{Re}(\alpha^*\beta\, p_{SP}) - 2\overline{\mathcal{N}}(G_{\mathrm{diag}}, G_{\mathrm{cross}}) - \mathcal{N}_{16}(G_{\mathrm{cross}}),$$
+where $p_{SP} = \frac{1}{N\mathcal{M}}\sum_{(x,y)\in\mathcal{F}}\langle\psi_S|\Delta_x^\dagger \Delta_y|\psi_P\rangle$ (verified to $< 10^{-13}$ on exact 256-dim $2\times 2$ Fock space in `src/verify_identities.py`, both for generic complex orthogonal states and for the zero-cross-term pair below).
 
-Applying this in 90-dps Arb to Chen et al. (`arXiv:2610.30321v3`, Table S4 and Fig. 3b: $E_S = -0.760115(11)$, $E_P = -0.75878(2)$, $Q_S \approx 0.00014$, $Q_P \approx 0.0013$):
-- Energy gap: $E_P - E_S = 0.001335(23)\,t/\text{site}$ ($0.3418\,t$ total on 256 sites).
-- Zero-interference ceiling: $w_P \le 0.011236$, $Q_{16} \le 0.000153 \ll 0.001$.
-- Nominal minimum tunneling ($q = 0$): $|h| \ge 0.001113\,t/\text{site}$ ($N|h| \ge 0.2849\,t$ total).
-- Nominal minimum tunneling ($q = \sqrt{Q_S Q_P}$): $|h| \ge 0.000511\,t/\text{site}$ ($N|h| \ge 0.1307\,t$ total).
-- Worst-case $3\sigma$ energy + conservative $Q_S = 0.00020, Q_P = 0.00145$: $|h| \ge 0.000822\,t/\text{site}$ ($q = 0$, $0.2104\,t$ total) and $|h| \ge 0.000334\,t/\text{site}$ ($q = \sqrt{Q_S Q_P}$, $0.0855\,t$ total).
+1. **Concrete counterexamples breaking the naive linear ceiling (even with $h = G_{SP} = p_{SP} = 0$).**
+   - On exact $2\times 2$ periodic Fock space (`src/verify_identities.py`), two orthogonal $(2,2)$ antipodal Slater determinants $|\psi_S\rangle, |\psi_P\rangle$ satisfy $Q_S = Q_P = 0$, $h = 0$, $G_{SP} = 0$, $p_{SP} = 0$, yet $\mathcal{N}(G_S - G_P) = +0.25$, giving $Q(\sqrt{w_S}|\psi_S\rangle + \sqrt{w_P}|\psi_P\rangle) = +0.25\,w_S w_P > 0$ (`+0.0225` at $w_P = 0.1$).
+   - On periodic $16\times 16$ (`src/verify_identities.py`), partitioning $\mathbb{Z}_{16}^2$ into 128 antipodal pairs $\{x, x+(8,8)\}$ and occupying 112 symmetric combinations $(|x\rangle+|x+(8,8)\rangle)/\sqrt{2}$ in $|\psi_S\rangle$ ($Q_S = 0$) and 110 antisymmetric spectator pairs plus a 2-pair entangled state $(|w_0,w_0\rangle - |w_1,w_1\rangle)/\sqrt{2}$ in $|\psi_P\rangle$ ($Q_P = 2.30\times 10^{-6} > Q_S$) guarantees $\langle\psi_S|\psi_P\rangle = 0$, $h = 0$, $G_{SP} = 0$, and $p_{SP} = 0$ identically (every ket differs on all 224 spin-orbitals), yet $\mathcal{N}_{16}(G_S - G_P) = +0.00253430 > 0$, strictly violating $Q_S + w_P(Q_P - Q_S)$ for every $w_P \in (0, 1)$ (by $+2.82\times 10^{-5}$ at $w_P = 0.011236$).
+
+2. **Unconditional closed-form bound on $|\mathcal{N}_{16}(G_S - G_P)|$ (90-dps Arb).** For *every* pair of 224-electron states on $\mathbb{Z}_{16}^2$, $A^\sigma = G_S^\sigma - G_P^\sigma$ is Hermitian with $-I \le A^\sigma \le I$ (so $0 \le (A^\sigma)^2 \le I$) and
+   $$\|A^\sigma\|_F^2 = \operatorname{Tr}\bigl((G_S^\sigma)^2\bigr) + \operatorname{Tr}\bigl((G_P^\sigma)^2\bigr) - 2\operatorname{Tr}(G_S^\sigma G_P^\sigma) \le 112 + 112 - 0 = 224.$$
+   Since $D = D^\top$ has eigenvalues $f(k) = 2(\cos k_x - \cos k_y)$ satisfying $\operatorname{Tr}(D^2) = 1024$ and $\operatorname{Tr}(D^4) = 9216 = 96^2$ (verified in 90-dps Arb), we obtain:
+   $$\|A^\sigma D\|_F^2 = \operatorname{Tr}\bigl((A^\sigma)^2 D^2\bigr) \le \operatorname{Tr}(D^2) = 1024 \implies \|A^\sigma D\|_F \le 32,$$
+   $$\|D A^\sigma D\|_F^2 = \operatorname{Tr}(A^\sigma D^2 A^\sigma D^2) \le \operatorname{Tr}\bigl((A^\sigma)^2 D^4\bigr) \le \operatorname{Tr}(D^4) = 9216 \implies \|D A^\sigma D\|_F \le 96.$$
+   Applying Cauchy–Schwarz to each of the four terms in $\mathcal{N}_{x,y}(A)$ (enlarging the sum from $\mathcal{F}$ to all $\Lambda^2$):
+   $$|\mathcal{N}_{16}(G_S - G_P)| \le \frac{2\sqrt{224}\cdot 96 + 2\cdot 1024}{32 \cdot 256 \cdot 159} = \frac{3\sqrt{14} + 8}{5088} =: B_* < 0.0037784930.$$
+   (Valid for all 224-electron states, including correlated, complex, spin-asymmetric, and symmetry-breaking states; checked against the $16\times 16$ counterexample `0.00253430 <= 0.00377849` and 10 random non-TI complex pairs.)
+
+3. **Corrected conditional bounds when $\langle\psi_S|\psi_P\rangle = 0$, $G_{SP} = 0$, and $p_{SP} = 0$.** Under this explicit hypothesis, $w_S Q_S + w_P Q_P - w_S w_P B_* \le Q_{16}(\psi) \le w_S Q_S + w_P Q_P + w_S w_P B_*$.
+   - *Case A ($h = 0, G_{SP} = 0, p_{SP} = 0$):* For $E_S < E_* < E_P$, $Q_S < Q_P$, and $w_{P,\max} = (E_* - E_S)/(E_P - E_S) \le 1/2$, the upper bound is strictly increasing on $[0, w_{P,\max}]$, yielding
+     $$w_P \le w_{P,\max}, \qquad Q_{16}(\psi) \le Q_S + w_{P,\max}(Q_P - Q_S) + w_{P,\max}(1 - w_{P,\max})\,B_*.$$
+   - *Case B ($h \neq 0$, still $G_{SP} = 0, p_{SP} = 0$):* Note $G_{SP} = 0$ forces the kinetic part of $h = \langle\psi_S|H|\psi_P\rangle/N$ to vanish, though on-site Hubbard density-density coupling $U\sum_x \langle\psi_S|n_{x\uparrow}n_{x\downarrow}|\psi_P\rangle/N$ can still be nonzero. Partitioning $[0, \pi/2]$ completely into 2,000 exact 90-dps Arb subintervals with $w_P(1 - w_P) = \frac{1}{4}\sin^2(2\theta) \le \frac{1}{4}s_{2,\mathrm{hi}}^2$ yields a certified lower bound on $|h|$.
+   - *If $G_{SP} \neq 0$, $p_{SP} \neq 0$, or $\langle\psi_S|\psi_P\rangle \neq 0$:* The omitted cross terms are **not** bounded by $B_*$, and Case A/B do **not** apply without bounding those terms directly.
+
+4. **Illustrative evaluation at Chen et al. (`arXiv:2610.30321v3`) parameters — caveat on unknown cross terms.** Using Table S4 and Fig. 3b ($E_S = -0.760115(11)$, $E_P = -0.75878(2)$, $Q_S \approx 0.00014$, $Q_P \approx 0.0013$; gap $E_P - E_S = 0.001335(23)\,t/\text{site}$, $0.3418\,t$ total), **the orthogonality $\langle\psi_S|\psi_P\rangle$, Hamiltonian coupling $h$, one-body transition density matrix $G_{SP}$, pair-order cross term $p_{SP}$, and individual 1-RDMs $G_S, G_P$ of the published `NN-GPEPS` and `BCS backflow` states are NOT known.** Conditionally *if* $\langle\psi_S|\psi_P\rangle = 0$, $G_{SP} = 0$, and $p_{SP} = 0$:
+   - Nominal, $h = 0$: $w_P \le 0.011236$, $Q_{16} \le 0.000195$ (replaces withdrawn `0.000153`).
+   - Worst-case $3\sigma$ energy + conservative $Q_S = 0.00020, Q_P = 0.00145$, $h = 0$: $w_P \le 0.036697$, $Q_{16} \le 0.000379$.
+   - Nominal, $h \neq 0$ (still $G_{SP} = p_{SP} = 0$): $|h| \ge 0.000322\,t/\text{site}$ ($N|h| \ge 0.0824\,t$ total; replaces withdrawn `0.001113` and `0.000511`).
+   - Worst-case $3\sigma$ + conservative $Q$, $h \neq 0$ (still $G_{SP} = p_{SP} = 0$): $|h| \ge 0.000249\,t/\text{site}$ ($N|h| \ge 0.0637\,t$ total; replaces withdrawn `0.000822` and `0.000334`).
 
 ---
 
@@ -90,12 +111,11 @@ $$\|E\|_2 \le \frac{\gamma_{m+1}}{1 - \gamma_{m+1}} \operatorname{Tr}(A), \qquad
 plus a conservative construction and orthonormality bound $128 m \epsilon_{\mathrm{mach}}(\|H_{\mathrm{blk}}\|_F + |c|) + 16 \|P^\top P - I\|_F(\|H_{\mathrm{blk}}\|_F + |c|)$ (ensuring the safety margin exceeds $10\times$ the total error bound).
 
 Certified results across $U \in \{6, 7, 7.5, 8, 8.5, 9, 10, 12\}$ are stored in `data/cluster_lb.json` and independently re-certified by `src/verify.py`:
-- At $U = 8$: $e_0(16\times 16, 112, 112) \ge -1.06604509$ (limiting sector `[3, 3]`, max $D_2$ block dim `1252`, max backward error bound `2.44e-8`, safety margin `5e-6`).
-- Non-eigenstate brackets for **every** 224-electron state with $E \le -0.7601$:
-  - From the $2\times 4$ cluster curve alone: $d(\psi) \in [0, 0.216804]$ ($U_{\mathrm{lo}} = 6$) and $k(\psi) \in [-2.494531, -0.760100]$.
-  - Sharpened using the exact non-interacting $16\times 16$ kinetic floor $k(\psi) \ge e_0(U=0, 16\times 16, 112, 112) = -1.60969452$ (Theorem 1(5)):
-    $$d(\psi) \in [0, 0.106199], \qquad k(\psi) \in [-1.609695, -0.760100].$$
-- We also ran an exploratory open $3\times 3$ (9-site, 12-edge) $C_{4v}$-split Cholesky+Higham Anderson certificate (`src/cluster_3x3_lb.py`) at $U = 8$, obtaining $e_0 \ge -1.01663763$ (`sec=[4, 4]`, `max_blk=3960`, `bwd=2.44e-7`; `0.0494t` tighter than $2\times 4$). Because the full multi-$U$ $3\times 3$ sweep exceeded its 6-minute Slurm cap before saving JSON, only the fully committed and re-verified $2\times 4$ curve (`data/cluster_lb.json`) is included in `verify.sh` and `SUMMARY_JSON`.
+- At $U = 8$: $e_0(16\times 16, 112, 112) \ge -1.06604509$ (limiting sector `[3, 3]`, max $D_2$ block dim `1252`, max backward error bound `2.44e-8`, safety margin `5e-6`). This is a valid certified lower bound on the finite $16\times 16$ torus, but far below $-0.7601$ (and below the OpenRSI `hubbard-2d-lean` infinite-lattice bound $-0.813065$).
+- **No new constraints on $(d, k)$ beyond elementary facts:**
+  - The bracket $d(\psi) \le 0.106199$ is **identically** $(-0.7601 + 1.60969452)/8$, coming purely from the elementary non-interacting kinetic-energy floor $k(\psi) \ge -1.60969452$ (Theorem 1(5)) and $d(\psi) \ge 0$, which together give $d(\psi) \in [0, 0.106199]$ and $k(\psi) \in [-1.609695, -0.760100]$.
+  - The $2\times 4$ cluster-only brackets — $d(\psi) \in [0, 0.216804]$ (from $U_{\mathrm{lo}} = 6$; $U_{\mathrm{hi}} = 12$ yields $(-0.897652 + 0.7601)/4 = -0.0344 < 0$, weaker than $d \ge 0$) and $k(\psi) \in [-2.494531, -0.760100]$ — are **strictly weaker** than those elementary bounds and are **not** new constraints on `H2`.
+- We also ran an exploratory open $3\times 3$ (9-site, 12-edge) $C_{4v}$-split Cholesky+Higham Anderson certificate (`src/cluster_3x3_lb.py`) at $U = 8$, obtaining $e_0 \ge -1.01663763$ (`sec=[4, 4]`, `max_blk=3960`, `bwd=2.44e-7`; `0.0494t` tighter than $2\times 4$, still far below $-0.7601$). Because the full multi-$U$ $3\times 3$ sweep exceeded its 6-minute Slurm cap before saving JSON, only the fully committed and re-verified $2\times 4$ curve (`data/cluster_lb.json`) is included in `verify.sh` and `SUMMARY_JSON`.
 
 ### Note on Far-Distance Normal-State Background and $y$-Averaging
 

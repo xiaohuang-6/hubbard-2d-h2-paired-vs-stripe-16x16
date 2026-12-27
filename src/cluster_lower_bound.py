@@ -526,7 +526,8 @@ def main():
     path = os.path.join(out_dir, "cluster_lb.json")
     with open(path, "w") as f:
         json.dump(out, f, indent=2)
-    print("\n=== CERTIFIED H2 NON-EIGENSTATE BRACKETS (E <= -0.7601, U=8) ===")
+    print("\n=== CERTIFIED 2x4 LOWER BOUNDS & WEAK CLUSTER-ONLY (d, k) BRACKETS (E <= -0.7601, U=8) ===")
+    print("Note: cluster-only (d, k) brackets are weaker than elementary free-fermion floor + d >= 0.")
     print(f"e_0(16x16, 112, 112, U=8) >= {out['best_E_lb_U8']:.8f}")
     print(f"d_occ in [{out['d_occ_bracket_H2']['d_lb']:.6f} (U={best_d_lb[0]}), {out['d_occ_bracket_H2']['d_ub']:.6f} (U={best_d_ub[0]})]  (free-fermion d_ub={d_ub_free:.6f})")
     print(f"E_kin/N in [{out['E_kin_bracket_H2']['k_lb']:.6f} (U={best_k_lb[0]}), {out['E_kin_bracket_H2']['k_ub']:.6f}]")

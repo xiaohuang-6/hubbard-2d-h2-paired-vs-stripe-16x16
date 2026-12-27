@@ -10,13 +10,17 @@ Certifies:
              Cauchy-Schwarz), exact free Fermi sea shell decomposition and
              P_16 / N_16 values, exact operator-norm density-only ceiling on
              P_16 and |N_{x,y}|, and exact non-interacting kinetic floor.
-  Theorem 2: Exact grand-canonical BCS factorization proof check & H2-threshold
-             energy/d-wave-double-occupancy inequalities (combined with Theorem 4
-             certified Anderson cluster lower bounds when data/cluster_lb.json exists).
-  Theorem 3: Exact 2x2 generalized-eigenvalue / numerical-range mixing barrier
-             and minimum tunneling theorem for superpositions of Chen et al. (2026)
-             arXiv:2610.30321v3 filled stripe (E_S, Q_S) and BCS backflow (E_P, Q_P),
-             with rigorous worst-case 1-sigma and 3-sigma interval propagation.
+  Theorem 2: Exact grand-canonical BCS factorization proof check & note that
+             Theorem 4's (d, k) brackets do not constrain H2 beyond elementary
+             facts (free-fermion kinetic floor + d >= 0).
+  Theorem 3: Corrected exact two-state superposition identity for Q_16
+             (accounting for the quadratic background difference term
+             +w_S w_P N_16(G_S - G_P), bounded unconditionally in 90-dps Arb
+             by B_* = (3*sqrt(14) + 8)/5088 < 0.00377850, and explicit
+             one-body/two-body cross terms G_SP, p_SP), evaluated conditionally
+             under <psi_S|psi_P> = 0, G_SP = 0, p_SP = 0 at Chen et al. (2026)
+             arXiv:2610.30321v3 parameters (whose orthogonality, cross terms,
+             and 1-RDMs are NOT known).
 """
 from fractions import Fraction
 import json
@@ -282,11 +286,13 @@ def theorem1_geometry_and_sd_bounds():
 
 
 def theorem2_h2_constraints_and_bcs_note():
-    """Verify exact d-waveBCS factorization note and combine with Theorem 4 cluster lower bounds if present."""
+    """Verify exact d-wave BCS factorization note and record elementary vs cluster-only (d, k) brackets."""
     out = {
         "bcs_exact_factorization": "In grand-canonical BCS/BdG, C_p(x,y) = <Delta_x^dag Delta_y> - N_{x,y} = <Delta_x^dag><Delta_y> identically (zero finite-size decay in anomalous term).",
+        "bcs_pairing_cost_note": "Relative to the free Fermi sea (E/N = -0.078445), unprojected BCS-GC at Q_16 = 0.001300 (E/N = -0.077404) costs only +0.001041 t/site (purely kinetic); both share d = (7/16)^2 = 0.191406 (U*d = 1.53125 t/site). The 0.510 t/site gap to UHF-Stripe-8-16-bond (-0.587631) is the mean-field gap to the Hartree-Fock stripe, not a cost of pairing.",
         "H2_energy_target": -0.7601,
         "H2_Q16_target": 0.001,
+        "dk_elementary_note": "The (d, k) brackets d <= 0.106199 = (-0.7601 + 1.60969452)/8 and k in [-1.609695, -0.760100] follow solely from the free-fermion kinetic floor and d >= 0. The 2x4 cluster-only brackets (d in [0, 0.216804], k in [-2.494531, -0.760100]) are strictly weaker and do not constrain H2 beyond these elementary facts.",
     }
     # Load Theorem 4 certified Anderson lower bounds if computed
     data_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
@@ -296,135 +302,162 @@ def theorem2_h2_constraints_and_bcs_note():
             cl = json.load(f)
         out["cluster_lb_summary"] = {
             "best_E_lb_U8": cl.get("best_E_lb_U8"),
-            "d_occ_bracket_H2": cl.get("d_occ_bracket_H2"),
-            "E_kin_bracket_H2": cl.get("E_kin_bracket_H2"),
+            "d_occ_bracket_H2_weak_vs_elem": cl.get("d_occ_bracket_H2"),
+            "E_kin_bracket_H2_weak_vs_elem": cl.get("E_kin_bracket_H2"),
         }
     return out
 
 
+def compute_N16_diff_bound_arb():
+    """
+    Certify the universal upper bound on |N_16(G_S - G_P)| for ANY two
+    224-electron states (0 <= G_S^s, G_P^s <= I, Tr G_S^s = Tr G_P^s = 112)
+    on periodic 16x16 (M = 159 far vectors with d^2 >= 32):
+
+      Let A^s = G_S^s - G_P^s. Then ||A^s||_op <= 1 and
+      ||A^s||_F^2 = Tr(G_S^2) + Tr(G_P^2) - 2 Tr(G_S G_P) <= 112 + 112 = 224.
+      By Cauchy-Schwarz over all (x, y) in Lambda^2 (dropping the restriction d^2 >= 32):
+        ||A^s D||_F^2 = Tr((A^s)^2 D^2) <= Tr(D^2) = sum_k f(k)^2 = 1024,
+        ||D A^s D||_F^2 = Tr(A^s D^2 A^s D^2) <= Tr((A^s)^2 D^4) <= Tr(D^4) = 9216,
+      where f(k) = 2(cos k_x - cos k_y). Summing all 4 Wick terms gives:
+        |N_16(G_S - G_P)| <= (2*sqrt(224)*sqrt(9216) + 2*1024) / (32 * 256 * 159)
+                           = (3*sqrt(14) + 8) / 5088  (< 0.0037784930).
+    """
+    f2_sum = arb(0)
+    f4_sum = arb(0)
+    for nx in range(L):
+        cx = arb_cos_pi_rat(nx, 8)
+        for ny in range(L):
+            cy = arb_cos_pi_rat(ny, 8)
+            fk = 2 * (cx - cy)
+            fk2 = sq(fk)
+            f2_sum += fk2
+            f4_sum += sq(fk2)
+    assert f2_sum.contains(arb(1024))
+    assert f4_sum.contains(arb(9216))
+    M_far = 159
+    B_num = (2 * arb(224).sqrt() * f4_sum.sqrt() + 2 * f2_sum) / (32 * N * M_far)
+    B_closed = (3 * arb(14).sqrt() + 8) / 5088
+    assert B_num.overlaps(B_closed)
+    return B_closed
+
+
 def theorem3_mixing_barrier():
     """
-    Exact 2x2 superposition / mixing barrier & minimum tunneling theorem
-    for Chen et al. (2026) arXiv:2610.30321v3 Table S4 & Fig. 3:
-      Stripe (NN-GPEPS, N_v=4): E_S = -0.760115(11), Q_S ~= 0.00014
-      Paired (BCS backflow):    E_P = -0.75878(2),   Q_P ~= 0.0013
-    Note: Q_S and Q_P in the main text are quoted with '~=' (no exact SE given);
-    we report both nominal (Q_S=0.00014, Q_P=0.0013) and conservative sensitivity
-    brackets (Q_S in [0.00010, 0.00020], Q_P in [0.00120, 0.00145]).
+    Corrected conditional two-state superposition analysis for Q_16.
+
+    Exact identity for any unit superposition |psi> = alpha |S> + beta |P>
+    with <S|P> = 0, w_S = |alpha|^2, w_P = |beta|^2, w_S + w_P = 1:
+      Q_16(psi) = w_S Q_S + w_P Q_P
+                + w_S w_P N_16(G_S - G_P)
+                + 2 Re(alpha^* beta p_SP)
+                - 2 N_bar(G_diag, G_cross) - N_16(G_cross),
+    where G_diag = w_S G_S + w_P G_P, G_cross = alpha^* beta G_SP + h.c.,
+    (G_SP^s)_ij = <S|c^dag_{i,s} c_{j,s}|P>, and
+    p_SP = (1/(N*M)) sum_{x, d^2>=32} <S|Delta_x^dag Delta_{x+r}|P>.
+
+    Because N_16(G) is quadratic in G, Q_16 is NOT linear even when h = 0,
+    G_SP = 0, and p_SP = 0! The original uncorrected linear Theorem 3 bounds
+    (0.000153, 0.001113, 0.2849, 0.000822) and the q = sqrt(Q_S*Q_P) bounds
+    (0.000511, 0.000334) are WITHDRAWN.
+
+    Below we certify CONDITIONAL bounds assuming <S|P> = 0, G_SP = 0, and
+    p_SP = 0, bounding |N_16(G_S - G_P)| <= B_* = (3*sqrt(14) + 8)/5088 in
+    90-dps Arb. Note: when G_SP = 0, the kinetic part of h vanishes, though
+    an on-site Hubbard density-density matrix element can still make h != 0.
+
+    CAVEAT for Chen et al. (2026) arXiv:2610.30321v3 Table S4 & Fig. 3b:
+      The orthogonality <S|P>, cross terms (h, G_SP, p_SP), and individual
+      1-RDMs (G_S, G_P) of the published NN-GPEPS and BCS backflow states
+      are NOT known; the numbers below apply only conditionally under
+      <S|P> = 0, G_SP = 0, p_SP = 0.
     """
-    # Use Arb balls for E_S and E_P (1-sigma and 3-sigma worst-case intervals)
+    B_star = compute_N16_diff_bound_arb()
     E_S_mid = arb("-0.760115")
     E_S_se = arb("0.000011")
     E_P_mid = arb("-0.75878")
     E_P_se = arb("0.00002")
 
-    def solve_case(E_S, E_P, Q_S, Q_P, q_cross_frac=arb(0)):
-        # Case A: zero interference (s = 0, h = 0, q = 0):
-        # For E = w_S E_S + w_P E_P <= E_* with w_S + w_P = 1, w_P >= 0:
+    def solve_zero_cross_case(E_S, E_P, Q_S, Q_P):
+        # Case A: h = 0, G_SP = 0, p_SP = 0 (with worst-case +w_S w_P B_star)
         if E_S <= E_H2_TARGET:
             wP_max = (E_H2_TARGET - E_S) / (E_P - E_S)
-            Q_max_zero_int = Q_S + wP_max * (Q_P - Q_S)
+            # Q_ub(w) = Q_S + (Q_P - Q_S)*w + w*(1-w)*B_star is strictly increasing on [0, wP_max]
+            # whenever wP_max <= 1/2 and Q_P >= Q_S (check derivative at wP_max > 0!)
+            assert wP_max < arb("0.5")
+            assert ((Q_P - Q_S) + (1 - 2 * wP_max) * B_star) > 0
+            Q_max_zero_cross = Q_S + (Q_P - Q_S) * wP_max + wP_max * (1 - wP_max) * B_star
         else:
             wP_max = arb(0)
-            Q_max_zero_int = None
+            Q_max_zero_cross = None
 
-        # Case B: minimum |h| = |<psi_S|H|psi_P>| / N (with s = 0, q = q_cross_frac * sqrt(Q_S Q_P)):
-        # Parameterize w_P = sin^2(theta), w_S = cos^2(theta), 2 sqrt(w_S w_P) = sin(2 theta)
-        # Constraint: w_S Q_S + w_P Q_P + sin(2 theta) * q_cross >= Q_*
-        # Minimum |h| over theta in (0, pi/2) satisfying Q(theta) >= Q_*:
-        #   |h(theta)| = max(0, (w_S E_S + w_P E_P - E_*) / sin(2 theta))
-        q_cross = q_cross_frac * (Q_S * Q_P).sqrt()
-        # Exact analytical minimum when q_cross = 0:
-        #   (Q_* - Q_S)/(Q_P - Q_S) = wP_min; since d/dw [ (E_S - E_* + w(E_P - E_S)) / (2 sqrt(w(1-w))) ]:
-        #   Check where minimum lies on [wP_min, 1]!
-        #   Actually, if E_S < E_* < E_P, f(w) = (a + b w) / (2 sqrt(w(1-w))) with a = E_S - E_* < 0, b = E_P - E_S > 0.
-        #   f(w) vanishes at w_0 = -a/b = (E_* - E_S)/(E_P - E_S) and is strictly increasing for w > w_0!
-        #   Proof: let g(w) = ln f(w) = ln(a+bw) - 0.5 ln w - 0.5 ln(1-w).
-        #   Wait: g'(w) = b/(a+bw) - (1-2w)/(2w(1-w)). At w = 1/2, (1-2w)=0 so g'>0;
-        #   Check g'(w) = [2 b w(1-w) - (1-2w)(a+bw)] / [2w(1-w)(a+bw)] = [b w + a(2w-1)] / ...
-        #   Numerator: 2bw - 2bw^2 - a - bw + 2aw + 2bw^2 = bw + a(2w-1) = (b+2a)w - a!
-        #   Since a < 0 and w > w_0 > 0, check (b+2a)w - a = bw + a(2w-1):
-        #   At w = w_0 = -a/b: -a + a(-2a/b - 1) = -2a - 2a^2/b = -2a(1 + a/b) = -2a(1 - w_0) > 0!
-        #   And at w = 1: b + a = E_P - E_* > 0!
-        #   Linear in w, positive at both w_0 and 1 => STRICTLY POSITIVE ON [w_0, 1]!
-        #   Therefore the exact global minimum on [wP_min, 1] is attained AT THE BOUNDARY w = wP_min!
-        a = E_S - E_H2_TARGET
-        b = E_P - E_S
-        wP_min_q0 = (Q_H2_TARGET - Q_S) / (Q_P - Q_S)
-        if q_cross_frac == 0:
-            # Verify positivity of derivative at wP_min_q0 and 1:
-            assert (b * wP_min_q0 + a * (2 * wP_min_q0 - 1)) > 0
-            assert (b + a) > 0
-            denom = 2 * (wP_min_q0 * (1 - wP_min_q0)).sqrt()
-            h_min = (a + b * wP_min_q0) / denom
-            wP_opt = wP_min_q0
-        else:
-            # Scan fine grid of theta for lower bound certificate (using exact interval arithmetic!)
-            # Grid of 2000 intervals in theta in [0.001, pi/2 - 0.001]
-            # On each subinterval [t0, t1], use monotone bounds on cos^2, sin^2, sin(2t)
-            h_min = None
-            wP_opt = None
-            pi2 = arb.pi() / 2
-            M = 2000
-            for k in range(M):
-                t0 = pi2 * k / M
-                t1 = pi2 * (k + 1) / M
-                if t0 == 0:
-                    continue
-                wP_lo = sq(t0.sin())
-                wP_hi = sq(t1.sin())
-                s2_hi = arb(1) if (t0 <= arb.pi() / 4 <= t1) else max((2 * t0).sin(), (2 * t1).sin())
-                # Exact monotone bounds using Q_P - Q_S > 0 and E_P - E_S > 0 (no negative-factor inflation!)
-                Q_hi = Q_S + (Q_P - Q_S) * wP_hi + s2_hi * q_cross
-                if Q_hi < Q_H2_TARGET:
-                    continue
-                num_lo = E_S + (E_P - E_S) * wP_lo - E_H2_TARGET
-                if num_lo <= 0:
-                    h_lb = arb(0)
-                else:
-                    h_lb = num_lo / s2_hi
-                if h_min is None or h_lb.lower() < h_min.lower():
-                    h_min = h_lb
-                    wP_opt = (wP_lo + wP_hi) / 2
+        # Case B: h != 0 (e.g. Hubbard interaction coupling), still G_SP = 0, p_SP = 0.
+        # Full partition of [0, pi/2] into M = 2000 exact Arb subintervals (zero skipped!).
+        # On [t0, t1] subset [0, pi/2]:
+        #   w_P in [sin^2(t0), sin^2(t1)],
+        #   sin(2*theta) <= s2_hi,
+        #   w_P*(1-w_P) = sin^2(2*theta)/4 <= s2_hi^2 / 4.
+        h_min = None
+        wP_opt = None
+        pi2 = arb.pi() / 2
+        pi4 = arb.pi() / 4
+        M = 2000
+        for k in range(M):
+            t0 = pi2 * k / M
+            t1 = pi2 * (k + 1) / M
+            wP_lo = sq(t0.sin())
+            wP_hi = sq(t1.sin())
+            s2_hi = arb(1) if (t0 <= pi4 <= t1) else max((2 * t0).sin(), (2 * t1).sin())
+            Q_hi = Q_S + (Q_P - Q_S) * wP_hi + (sq(s2_hi) / 4) * B_star
+            if Q_hi < Q_H2_TARGET:
+                continue
+            num_lo = E_S + (E_P - E_S) * wP_lo - E_H2_TARGET
+            if num_lo <= 0:
+                h_lb = arb(0)
+            else:
+                h_lb = num_lo / s2_hi
+            if h_min is None or h_lb.lower() < h_min.lower():
+                h_min = h_lb
+                wP_opt = (wP_lo + wP_hi) / 2
 
         return {
             "E_S": float(E_S.mid()),
             "E_P": float(E_P.mid()),
             "Q_S": float(Q_S.mid()),
             "Q_P": float(Q_P.mid()),
-            "q_cross_frac": float(q_cross_frac.mid()),
-            "wP_max_zero_int": float(wP_max.upper()),
-            "Q_max_zero_int_ub": float(Q_max_zero_int.upper()) if Q_max_zero_int is not None else None,
+            "assumption": "orthogonal, G_SP = 0, p_SP = 0, |N_16(G_S - G_P)| <= B_star",
+            "wP_max_zero_cross": float(wP_max.upper()),
+            "Q_max_zero_cross_ub": float(Q_max_zero_cross.upper()) if Q_max_zero_cross is not None else None,
             "wP_opt": float(wP_opt.mid()),
             "h_min_per_site_lb": float(h_min.lower()),
             "H_min_total_lb": float((h_min * N).lower()),
         }
 
-    nominal_q0 = solve_case(E_S_mid, E_P_mid, arb("0.00014"), arb("0.0013"), arb(0))
-    # Cauchy-Schwarz max |q| <= sqrt(Q_S Q_P) (wait: Q_16 is NOT necessarily positive semidefinite as a matrix because of N_{0,r},
-    # so we test q_cross_frac = 1 as the natural scale sqrt(Q_S Q_P)!)
-    nominal_q1 = solve_case(E_S_mid, E_P_mid, arb("0.00014"), arb("0.0013"), arb(1))
-    # Worst-case 1-sigma interval favoring H2 (E_S lowest, E_P lowest, Q_S highest, Q_P highest):
-    wc_1sig_q0 = solve_case(E_S_mid - E_S_se, E_P_mid - E_P_se, arb("0.00014"), arb("0.0013"), arb(0))
-    # Worst-case 3-sigma interval favoring H2 (with Q_S up to 0.00020 and Q_P up to 0.00145):
-    wc_3sig_q0 = solve_case(E_S_mid - 3 * E_S_se, E_P_mid - 3 * E_P_se, arb("0.00020"), arb("0.00145"), arb(0))
-    wc_3sig_q1 = solve_case(E_S_mid - 3 * E_S_se, E_P_mid - 3 * E_P_se, arb("0.00020"), arb("0.00145"), arb(1))
+    nominal = solve_zero_cross_case(E_S_mid, E_P_mid, arb("0.00014"), arb("0.0013"))
+    wc_1sig = solve_zero_cross_case(E_S_mid - E_S_se, E_P_mid - E_P_se, arb("0.00014"), arb("0.0013"))
+    wc_3sig = solve_zero_cross_case(E_S_mid - 3 * E_S_se, E_P_mid - 3 * E_P_se, arb("0.00020"), arb("0.00145"))
 
-    # Also compute exact 16x16 energy gap E_P - E_S (with propagated SE)
     gap = E_P_mid - E_S_mid
-    gap_se = (E_S_se ** 2 + E_P_se ** 2).sqrt()
+    gap_se = (sq(E_S_se) + sq(E_P_se)).sqrt()
 
     return {
+        "status": "corrected_conditional_zero_cross_terms",
+        "withdrawn_uncorrected_claims": [
+            "Original linear Q_16(psi) = w_S Q_S + w_P Q_P assumption omitted +w_S w_P N_16(G_S - G_P) and one-body cross terms G_cross.",
+            "Withdrawn numbers: Q_16 <= 0.000153 (nom), |h| >= 0.001113 (nom q=0), 0.2849t total, |h| >= 0.000822 (3sig q=0), |h| >= 0.000511 (nom q=sqrt(Q_S Q_P)), |h| >= 0.000334 (3sig q=sqrt(Q_S Q_P)).",
+        ],
+        "published_states_caveat": "For Chen et al. (arXiv:2610.30321v3) NN-GPEPS and BCS backflow, orthogonality <S|P>, cross terms (h, G_SP, p_SP), and 1-RDMs (G_S, G_P) are NOT known.",
         "source": "arXiv:2610.30321v3 Table S4 and Fig. 3 (Chen et al., 7 Dec 2026)",
+        "B_star_exact_formula": "(3*sqrt(14) + 8)/5088",
+        "B_star_diff_arb": str(B_star),
+        "B_star_diff_ub": float(B_star.upper()),
         "E_S_minus_E_target": float((E_S_mid - E_H2_TARGET).mid()),
         "gap_EP_minus_ES_per_site": float(gap.mid()),
         "gap_EP_minus_ES_se": float(gap_se.mid()),
         "gap_EP_minus_ES_total": float((gap * N).mid()),
-        "nominal_q0": nominal_q0,
-        "nominal_q1_sqrtQSQP": nominal_q1,
-        "wc_1sig_q0": wc_1sig_q0,
-        "wc_3sig_consQ_q0": wc_3sig_q0,
-        "wc_3sig_consQ_q1": wc_3sig_q1,
+        "nominal_zero_cross": nominal,
+        "wc_1sig_zero_cross": wc_1sig,
+        "wc_3sig_consQ_zero_cross": wc_3sig,
     }
 
 
@@ -449,14 +482,14 @@ def main():
     print(f"FS open shell: 109 strict + 3/4 of {t1['fs_shell_pts']}, E_kin/N = {t1['fs_E_kin_per_site_float']:.8f}, E/N(U=8) = {t1['fs_E_tot_U8_per_site_float']:.8f}")
     print(f"FS P16: det_same={t1['fs_P16_det_same_float']:.8f}, det_opp={t1['fs_P16_det_opp_float']:.8f}, shell_indep={t1['fs_P16_shell_indep_float']:.8f}")
     print(f"General density-only P16: CS={t1['general_P16_cs_ub_float']:.6f} ({t1['general_P16_cs_ub_exact']}), KKT={t1['general_P16_kkt_ub_float']:.8f} (A<={t1['general_A_kkt_ub_float']:.6f}, t={t1['general_P16_kkt_dual_t']}); 1-RDM anom A_ub(n=7/8)={t1['general_A_anom_unif_n_ub']:.6f}, A_ub(max)={t1['general_A_anom_half_ub']:.6f}")
-    print(f"Free-kinetic H2 bound: d_occ <= {t1['H2_free_kinetic_d_occ_ub']:.6f}")
-    print("=== THEOREM 3 ===")
+    print(f"Elementary free-kinetic H2 bound (from d>=0): d_occ <= {t1['H2_free_kinetic_d_occ_ub']:.6f}")
+    print("=== THEOREM 3 (CORRECTED CONDITIONAL: orthogonal, G_SP = 0, p_SP = 0) ===")
+    print(f"B_star |N_16(G_S - G_P)| <= {t3['B_star_exact_formula']} = {t3['B_star_diff_ub']:.10f}")
     print(f"Gap E_P - E_S = {t3['gap_EP_minus_ES_per_site']:.6f}({int(round(t3['gap_EP_minus_ES_se']*1e6))}) / site ({t3['gap_EP_minus_ES_total']:.4f}t total)")
-    print(f"Zero-int (nom): wP <= {t3['nominal_q0']['wP_max_zero_int']:.5f}, Q16 <= {t3['nominal_q0']['Q_max_zero_int_ub']:.6f}")
-    print(f"Min tunnel (nom, q=0): |h| >= {t3['nominal_q0']['h_min_per_site_lb']:.6f} t/site ({t3['nominal_q0']['H_min_total_lb']:.4f} t total)")
-    print(f"Min tunnel (nom, q=sqrt(QS*QP)): |h| >= {t3['nominal_q1_sqrtQSQP']['h_min_per_site_lb']:.6f} t/site ({t3['nominal_q1_sqrtQSQP']['H_min_total_lb']:.4f} t total)")
-    print(f"Min tunnel (3sig+consQ, q=0): |h| >= {t3['wc_3sig_consQ_q0']['h_min_per_site_lb']:.6f} t/site ({t3['wc_3sig_consQ_q0']['H_min_total_lb']:.4f} t total)")
-    print(f"Min tunnel (3sig+consQ, q=sqrt): |h| >= {t3['wc_3sig_consQ_q1']['h_min_per_site_lb']:.6f} t/site ({t3['wc_3sig_consQ_q1']['H_min_total_lb']:.4f} t total)")
+    print(f"Zero-cross (nom, h=0): wP <= {t3['nominal_zero_cross']['wP_max_zero_cross']:.6f}, Q16 <= {t3['nominal_zero_cross']['Q_max_zero_cross_ub']:.6f}")
+    print(f"Zero-cross (3sig+consQ, h=0): wP <= {t3['wc_3sig_consQ_zero_cross']['wP_max_zero_cross']:.6f}, Q16 <= {t3['wc_3sig_consQ_zero_cross']['Q_max_zero_cross_ub']:.6f}")
+    print(f"Cond. min |h| (nom, G_SP=p_SP=0): |h| >= {t3['nominal_zero_cross']['h_min_per_site_lb']:.6f} t/site ({t3['nominal_zero_cross']['H_min_total_lb']:.4f} t total)")
+    print(f"Cond. min |h| (3sig+consQ, G_SP=p_SP=0): |h| >= {t3['wc_3sig_consQ_zero_cross']['h_min_per_site_lb']:.6f} t/site ({t3['wc_3sig_consQ_zero_cross']['H_min_total_lb']:.4f} t total)")
 
 
 if __name__ == "__main__":
